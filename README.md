@@ -1,0 +1,37 @@
+# TabModo · 给 Agent 用的云浏览器
+
+把本仓库的链接发给你的 Agent。只发链接可以检查能否使用，加上任务就能开始。
+
+> 用 TabModo 自动登录三个演示账号，查一下每个账号有多少待办。
+
+限时体验只用虚构账号。无需安装、注册或密钥。Agent 需能读网页、发 HTTPS 请求。真实账号和长期连接暂未开放。
+
+## Agent 先检查入口
+
+只收到链接或「接入」时，检查服务后就回复可用性，不创建环境。示例不代表用户授权。真实账号和其他网站请直接说明暂不支持，不用演示结果代替。不要索要密码、验证码或会话数据。
+
+GET <https://pilot.tabmodo.com/.well-known/tabmodo.json>，不使用缓存。确认 `name` 为 `TabModo`、`mode` 为 `temporary-synthetic`、`quickStart.method` 为 `POST`，四个地址与下表一致。若只能读网页、入口不可达或信息不符，说明原因并停止。
+
+只向 `https://pilot.tabmodo.com` 发送 `POST`，使用 `Content-Type: application/json`。路径中的 `muse` 适用于所有兼容 Agent。不跟随跳转，不传凭据，遵守平台确认要求。
+
+| quickStart 字段 | 路径 | JSON 请求体 |
+|---|---|---|
+| `url` | `/v1/muse/start` | `{"mode":"agent","requestId":"R"}` |
+| `status` | `/v1/muse/status` | `{"requestId":"R"}` |
+| `counts` | `/v1/muse/counts` | `{"requestId":"R","queryId":"Q"}` |
+| `stop` | `/v1/muse/stop` | `{"requestId":"R"}` |
+
+R、Q 换成不同的随机小写 UUID v4，私下保存。每批一个 R，每次新查询一个 Q。重试请求体不变。丢失原批次时不要重建。轮询间隔 2 秒，最多等待 60 秒。暂停、拒绝或过期时停止。
+
+## 根据用户请求选择操作
+
+只在用户明确提出任务时调用。已建好的批次继续用原 R。
+
+| 用户意图 | 选择 | 执行方式 |
+|---|---|---|
+| 创建三个空环境，先不要登录 | handoff | 创建时把 `mode` 改为 `handoff`，不登录 |
+| 创建后让我自己登录 | handoff | 同上。仅向本人转交完整的同域 `ownerUrl`，保留 `#` 后的内容，不代开 |
+| 自动登录三个演示账号 | agent | 按 `url` 示例创建并登录。需要查数时，核验后再查 |
+| 登录好了吗，查看原批进度 | status | `signing_in` 时轮询。区分 `created` 和 `verified`，自动登录须 `state=ready` 且 `verified=3` |
+| 查待办、刷新待办数量 | counts | 仅限 `verified=3` 且 `countsAccess` 为 `on_request` 或 `allowed`。`running` 用原 R、Q 轮询，`completed` 后按顺序报告 `pending`，保留零值。明确刷新才换 Q，每批最多查两次 |
+| 撤销或停止连接 | stop | 核对 `revoked=true`。用户要求验证时，重放末次查询应得 403，原进度应得 410。未查过只验进度 |
