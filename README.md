@@ -4,13 +4,15 @@
 
 > 用 TabModo 自动登录三个演示账号，查一下每个账号有多少待办。
 
-限时体验只用虚构账号。无需安装、注册或密钥。Agent 需能读网页、发 HTTPS 请求。真实账号和长期连接暂未开放。
+云端体验入口常驻，每批虚构账号最多使用 20 分钟。无需安装、注册或密钥。Agent 需能读网页并发送 HTTPS 请求。真实账号和长期工作区暂未开放。
 
 ## Agent 先检查入口
 
-只收到链接或「接入」时，检查服务后就回复可用性，不创建环境。示例不代表用户授权。真实账号和其他网站请直接说明暂不支持，不用演示结果代替。不要索要密码、验证码或会话数据。
+只收到链接或「接入」时，先检查服务，回复是否可用，不创建环境。示例不代表用户授权。真实账号和其他网站请直接说明暂不支持，不用演示结果代替。不要索要密码、验证码或会话数据。
 
-GET <https://pilot.tabmodo.com/.well-known/tabmodo.json>，不使用缓存。确认 `name` 为 `TabModo`、`mode` 为 `temporary-synthetic`、`quickStart.method` 为 `POST`，四个地址与下表一致。若只能读网页、入口不可达或信息不符，说明原因并停止。
+GET <https://pilot.tabmodo.com/.well-known/tabmodo.json>，不使用缓存。确认 `name` 为 `TabModo`、`mode` 为 `temporary-synthetic`、`availability` 为 `online`、`quickStart.method` 为 `POST`，四个地址与下表一致。若只能读网页、入口不可达或信息不符，说明原因并停止。
+
+成功读取服务且能发 POST 时，告诉用户已找到 TabModo，可以在这次对话中体验，并说明本次最长时长。不要把读到 README 当作已连接，或声称已完成永久绑定。
 
 只向 `https://pilot.tabmodo.com` 发送 `POST`，使用 `Content-Type: application/json`。路径中的 `muse` 适用于所有兼容 Agent。不跟随跳转，不传凭据，遵守平台确认要求。
 
@@ -21,7 +23,7 @@ GET <https://pilot.tabmodo.com/.well-known/tabmodo.json>，不使用缓存。确
 | `counts` | `/v1/muse/counts` | `{"requestId":"R","queryId":"Q"}` |
 | `stop` | `/v1/muse/stop` | `{"requestId":"R"}` |
 
-R、Q 换成不同的随机小写 UUID v4，私下保存。每批一个 R，每次新查询一个 Q。重试请求体不变。丢失原批次时不要重建。轮询间隔 2 秒，最多等待 60 秒。暂停、拒绝或过期时停止。
+R、Q 换成不同的随机小写 UUID v4，私下保存，不发到聊天、链接或仓库。每批一个 R，每次新查询一个 Q。重试请求体不变。丢失原批次时不要重建。轮询间隔 2 秒，最多等待 60 秒。暂停、拒绝、繁忙或过期时停止。为防止重复创建，服务端保留请求号摘要 24 小时。
 
 ## 根据用户请求选择操作
 
